@@ -1,0 +1,12 @@
+{
+  "name": "poc-ai-sdlc-weather",
+  "private": true,
+  "type": "commonjs",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
