@@ -23,6 +23,12 @@ jobs:
         with:
           python-version: "3.x"
 
+      - name: Install Node.js dependencies
+        run: npm ci
+
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
+
       - name: Run tests
         run: npm test
 

@@ -14,5 +14,7 @@ Open `http://localhost:3000`.
 ## Test
 
 ```sh
+npm ci
+npx playwright install chromium
 npm test
 ```

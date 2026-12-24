@@ -3,7 +3,6 @@ const form = document.querySelector("#weather-form");
 const lookupButton = document.querySelector("#lookup-button");
 const cityInput = document.querySelector("#city");
 const countryInput = document.querySelector("#country");
-let currentLookupId = null;
 
 function addMessage(html, type = "assistant") {
   const article = document.createElement("article");
@@ -43,20 +42,23 @@ form.addEventListener("submit", async event => {
 
   try {
     const result = await postJson("/api/geocode", { city, country });
-    currentLookupId = result.lookupId;
     const locationName = [result.match.name, result.match.admin1, result.match.country].filter(Boolean).join(", ");
-    addMessage(`
+    const locationMessage = addMessage(`
       <div class="location-card">
         <strong>${escapeHtml(locationName)}</strong>
         <span class="coordinates">Latitude ${formatCoordinate(result.match.latitude)}, Longitude ${formatCoordinate(result.match.longitude)}</span>
         <div class="actions">
-          <button id="confirm-location" type="button">Confirm location</button>
-          <button id="reject-location" class="secondary" type="button">Choose another</button>
+          <button class="confirm-location" type="button">Confirm location</button>
+          <button class="reject-location secondary" type="button">Choose another</button>
         </div>
       </div>
     `);
-    document.querySelector("#confirm-location").addEventListener("click", confirmLocation);
-    document.querySelector("#reject-location").addEventListener("click", rejectLocation);
+    locationMessage.querySelector(".confirm-location").addEventListener("click", () => {
+      confirmLocation(result.lookupId, locationMessage);
+    });
+    locationMessage.querySelector(".reject-location").addEventListener("click", () => {
+      rejectLocation(result.lookupId);
+    });
   } catch (error) {
     if (error.message.includes("No matching location")) {
       addMessage("No matching location was found. Try a more specific city or country.", "error");
@@ -68,31 +70,27 @@ form.addEventListener("submit", async event => {
   }
 });
 
-async function confirmLocation() {
-  if (!currentLookupId) return;
-  document.querySelector("#confirm-location").disabled = true;
-  document.querySelector("#reject-location").disabled = true;
+async function confirmLocation(lookupId, locationMessage) {
+  locationMessage.querySelector(".confirm-location").disabled = true;
+  locationMessage.querySelector(".reject-location").disabled = true;
   addMessage("Fetching the confirmed forecast...");
   try {
-    await postJson("/api/confirm", { lookupId: currentLookupId });
-    const forecast = await postJson("/api/forecast", { lookupId: currentLookupId });
-    addMessage(`
+    await postJson("/api/confirm", { lookupId });
+    const forecast = await postJson("/api/forecast", { lookupId });
+    const forecastMessage = addMessage(`
       <div class="chart-card">
         <h2>Current temperature: ${forecast.currentTemperature}${forecast.temperatureUnit}</h2>
-        <div id="hourly-chart"></div>
+        <div class="hourly-chart"></div>
       </div>
     `);
-    WeatherChart.drawChart(document.querySelector("#hourly-chart"), forecast.hourly, forecast.temperatureUnit);
+    WeatherChart.drawChart(forecastMessage.querySelector(".hourly-chart"), forecast.hourly, forecast.temperatureUnit);
   } catch (error) {
     addMessage(`Forecast lookup failed: ${escapeHtml(error.message)}`, "error");
-  } finally {
-    currentLookupId = null;
   }
 }
 
-async function rejectLocation() {
-  if (currentLookupId) await postJson("/api/cancel", { lookupId: currentLookupId }).catch(() => {});
-  currentLookupId = null;
+async function rejectLocation(lookupId) {
+  await postJson("/api/cancel", { lookupId }).catch(() => {});
   addMessage("Location rejected. Enter another city and country.", "assistant");
   cityInput.focus();
 }
