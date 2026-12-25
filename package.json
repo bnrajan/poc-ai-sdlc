@@ -1,0 +1,16 @@
+{
+  "name": "poc-ai-sdlc-weather",
+  "private": true,
+  "type": "commonjs",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test",
+    "test:browser": "node --test test/browser.test.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "devDependencies": {
+    "playwright": "1.56.1"
+  }
+}

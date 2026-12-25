@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>City Weather</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <main class="app-shell">
+    <header>
+      <p class="eyebrow">Open-Meteo</p>
+      <h1>City weather</h1>
+    </header>
+
+    <section id="chat" class="chat" aria-live="polite" aria-label="Weather conversation">
+      <article class="message assistant">
+        <p>Which city would you like to check?</p>
+      </article>
+    </section>
+
+    <form id="weather-form" class="composer">
+      <label>
+        City
+        <input id="city" name="city" autocomplete="address-level2" required placeholder="Amsterdam">
+      </label>
+      <label>
+        Country
+        <input id="country" name="country" autocomplete="country-name" required placeholder="Netherlands">
+      </label>
+      <button id="lookup-button" type="submit">Look up</button>
+    </form>
+  </main>
+
+  <script src="/chart.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>
