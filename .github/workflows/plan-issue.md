@@ -4,6 +4,9 @@ on:
     types: [opened, labeled]
     names: [needs-plan]
 model-routing: false
+engine:
+  id: copilot
+  model: gpt-4.1
 
 safe-outputs:
   assign-to-agent:
