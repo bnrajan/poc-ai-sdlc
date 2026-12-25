@@ -20,7 +20,8 @@ safe-outputs:
 Check that `docs/plan-<issue-number>.md` for the triggering issue exists on
 `main`. If it does not, do not assign the issue; report the missing plan.
 
-If it exists, use the `assign_to_agent` safe-output exactly once to assign the
-triggering issue to Copilot with the `implementer` custom agent. Do not
-implement the issue in this workflow, edit files, or use `noop` instead of
-assigning it.
+If it exists, call the `assign_to_agent` safe-output exactly once for the
+triggering issue, with `agent` set to `copilot`. The custom agent is already
+configured as `implementer` in the workflow frontmatter; do not set `agent`
+to `implementer` or override the configured custom agent. Do not implement
+the issue in this workflow, edit files, or use `noop` instead of assigning it.
