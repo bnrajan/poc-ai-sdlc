@@ -3,6 +3,7 @@ on:
   issues:
     types: [opened, labeled]
     names: [needs-plan]
+model-routing: false
 
 safe-outputs:
   assign-to-agent:
@@ -10,6 +11,7 @@ safe-outputs:
     custom-agent: planner
     target: triggering
     required-labels: [needs-plan]
+
 ---
 
 Assign the triggering issue to Copilot using the Planner custom agent.
