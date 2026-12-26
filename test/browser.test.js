@@ -42,7 +42,7 @@ const forecasts = {
 test("browser can look up and confirm multiple cities using mocked Open-Meteo responses", async () => {
   const forecastCalls = [];
   const adapter = {
-    geocode: async city => locations[city] || null,
+    geocode: async (city, country) => locations[city]?.country === country ? locations[city] : null,
     forecast: async (latitude, longitude) => {
       forecastCalls.push([latitude, longitude]);
       return forecasts[`${latitude},${longitude}`];
@@ -61,6 +61,13 @@ test("browser can look up and confirm multiple cities using mocked Open-Meteo re
     browser = await chromium.launch(launchOptions);
     const page = await browser.newPage();
     await page.goto(baseUrl);
+
+    await page.getByLabel("City").fill("Vienna");
+    await page.getByLabel("Country").fill("India");
+    await page.getByRole("button", { name: "Look up" }).click();
+    await page.getByText("No matching location was found. Try a more specific city or country.").waitFor();
+    assert.equal(await page.locator(".location-card").count(), 0);
+    assert.equal(forecastCalls.length, 0);
 
     for (const [city, country, temperature, coordinates] of [
       ["Vienna", "Austria", "16.2°C", [48.2082, 16.3738]],
