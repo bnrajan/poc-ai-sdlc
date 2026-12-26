@@ -44,6 +44,9 @@ build/Release
 node_modules/
 jspm_packages/
 
+# Python bytecode
+__pycache__/
+
 # Snowpack dependency directory (https://snowpack.dev/)
 web_modules/
 
