@@ -1,7 +1,39 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const { spawnSync } = require("node:child_process");
 const { createServer } = require("../server");
 const { buildChartData } = require("../public/chart");
+
+test("geocoding only accepts results in the requested country", () => {
+  const script = `
+import json
+from unittest.mock import patch
+import weather_service
+
+results = [
+    {"name": "Paris", "country": "France", "country_code": "FR", "latitude": 48.8566, "longitude": 2.3522},
+    {"name": "Paris", "country": "United States", "country_code": "US", "latitude": 33.6609, "longitude": -95.5555},
+]
+with patch("weather_service.get_json", return_value={"results": results}):
+    print(json.dumps([weather_service.geocode("Paris", country) for country in
+        ["Japan", " france ", "us", "", "Nowhere"]]))
+with patch("weather_service.get_json", return_value={}):
+    print(json.dumps(weather_service.geocode("Unknown", "France")))
+`;
+  const result = spawnSync(process.env.PYTHON || "python3", ["-c", script], {
+    cwd: require("node:path").join(__dirname, ".."),
+    encoding: "utf8",
+  });
+  assert.ifError(result.error);
+  assert.equal(result.status, 0, result.stderr);
+  const [matches, noResults] = result.stdout.trim().split("\n").map(JSON.parse);
+  assert.equal(matches[0], null);
+  assert.equal(matches[1].country, "France");
+  assert.equal(matches[2].country, "United States");
+  assert.equal(matches[3].country, "France");
+  assert.equal(matches[4], null);
+  assert.equal(noResults, null);
+});
 
 async function withServer(adapter, run) {
   const server = createServer(adapter);
@@ -122,6 +154,7 @@ test("no match and API failures return handled states", async () => {
     const noMatch = await post(baseUrl, "/api/geocode", { city: "Not A Place", country: "Nowhere" });
     assert.equal(noMatch.status, 404);
     assert.equal(noMatch.body.state, "no_match");
+    assert.equal(noMatch.body.error, "No matching location was found.");
   });
 
   await withServer({

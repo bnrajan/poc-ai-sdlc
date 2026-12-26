@@ -39,7 +39,7 @@ def geocode(city, country):
             if country_key in (result_country, country_code):
                 match = result
                 break
-    if match is None and results:
+    if not country_key and results:
         match = results[0]
 
     if not match:
