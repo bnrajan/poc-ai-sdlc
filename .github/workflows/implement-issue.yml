@@ -7,6 +7,7 @@ on:
 permissions:
   contents: read
   issues: write
+  pull-requests: write
 
 jobs:
   handoff:
@@ -45,17 +46,27 @@ jobs:
               return;
             }
 
-            await github.request(
-              "POST /repos/{owner}/{repo}/issues/{issue_number}/assignees",
-              {
-                owner, repo, issue_number,
-                assignees: ["copilot-swe-agent[bot]"],
-                agent_assignment: {
-                  target_repo: `${owner}/${repo}`,
-                  base_branch: "main",
-                  custom_agent: "implementer",
-                  custom_instructions:
-                    `Read and follow ${planPath} before implementing.`,
-                },
+            try {
+              await github.request(
+                "POST /repos/{owner}/{repo}/issues/{issue_number}/assignees",
+                {
+                  owner, repo, issue_number,
+                  assignees: ["copilot-swe-agent[bot]"],
+                  agent_assignment: {
+                    target_repo: `${owner}/${repo}`,
+                    base_branch: "main",
+                    custom_agent: "implementer",
+                    custom_instructions:
+                      `Read and follow ${planPath} before implementing.`,
+                  },
+                }
+              );
+            } catch (error) {
+              if (error.status === 403) {
+                core.setFailed(
+                  "GitHub denied the Copilot assignee request. Verify that the GH_AW_AGENT_TOKEN PAT has Issues and Pull requests write access, is authorized for this repository, and can assign copilot-swe-agent[bot]."
+                );
+                return;
               }
-            );
+              throw error;
+            }
