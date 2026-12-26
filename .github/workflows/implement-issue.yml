@@ -15,8 +15,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/github-script@v7
+        env:
+          GITHUB_WORKFLOW_TOKEN: ${{ github.token }}
         with:
-          # Use the existing user-to-server PAT secret, not GITHUB_TOKEN.
+          # Use the existing user-to-server PAT as the primary credential.
           github-token: ${{ secrets.GH_AW_AGENT_TOKEN }}
           script: |
             const { owner, repo } = context.repo;
@@ -63,8 +65,42 @@ jobs:
               );
             } catch (error) {
               if (error.status === 403) {
+                core.warning(
+                  "GH_AW_AGENT_TOKEN was denied; retrying the Copilot assignment with GITHUB_TOKEN."
+                );
+
+                const fallbackResponse = await fetch(
+                  `https://api.github.com/repos/${owner}/${repo}/issues/${issue_number}/assignees`,
+                  {
+                    method: "POST",
+                    headers: {
+                      accept: "application/vnd.github+json",
+                      authorization: `Bearer ${process.env.GITHUB_WORKFLOW_TOKEN}`,
+                      "content-type": "application/json",
+                      "x-github-api-version": "2022-11-28",
+                    },
+                    body: JSON.stringify({
+                      assignees: ["copilot-swe-agent[bot]"],
+                      agent_assignment: {
+                        target_repo: `${owner}/${repo}`,
+                        base_branch: "main",
+                        custom_agent: "implementer",
+                        custom_instructions:
+                          `Read and follow ${planPath} before implementing.`,
+                      },
+                    }),
+                  }
+                );
+
+                if (fallbackResponse.ok) {
+                  core.info(
+                    "Copilot was assigned successfully with GITHUB_TOKEN."
+                  );
+                  return;
+                }
+
                 core.setFailed(
-                  "GitHub denied the Copilot assignee request. Verify that the GH_AW_AGENT_TOKEN PAT has Issues and Pull requests write access, is authorized for this repository, and can assign copilot-swe-agent[bot]."
+                  "Both GH_AW_AGENT_TOKEN and GITHUB_TOKEN were denied. Verify PAT permissions/repository authorization and grant Issues: write to the workflow token."
                 );
                 return;
               }
