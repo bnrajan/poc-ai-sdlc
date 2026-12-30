@@ -1,7 +1,7 @@
 ---
 on:
   issues:
-    types: [opened, labeled]
+    types: [labeled]
     names: [needs-plan]
 model-routing: false
 engine:
